@@ -15,10 +15,5 @@
  "https://www.haberturk.com/rss/manset.xml",
  "https://www.haberturk.com/rss",
  "https://www.cnnturk.com/feed/rss/all/news",
- "https://www.aa.com.tr/tr/rss/default?cat=guncel",
- "https://www.bloomberght.com/rss",
- "https://www.aa.com.tr/tr/rss/default?cat=ekonomi",
- "https://www.cnnturk.com/feed/rss/ekonomi/news",
- "https://www.ntv.com.tr/ekonomi.rss",
- "https://www.haberturk.com/rss/ekonomi.xml"
+ "https://www.aa.com.tr/tr/rss/default?cat=guncel"
 ]
