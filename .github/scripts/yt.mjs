@@ -37,6 +37,19 @@ if (process.argv[1] && process.argv[1].endsWith('yt.mjs')) {
       console.log(base, ch[base] || '?', '→', v[base] || 'canlı yayın bulunamadı (sabit kimlik kullanılır)');
     } catch (e) { console.error(base + ': ' + e.message); }
   }
+  // Lite sürüm: kişisel YouTube kanal listesinin (config/yt-channels.json) şu an canlı olanları → lv[UC…] = video kimliği
+  const lv = {};
+  try {
+    const mine = JSON.parse(fs.readFileSync(new URL('../../config/yt-channels.json', import.meta.url), 'utf8'));
+    for (const c of mine) {
+      try {
+        if (!/^UC[\w-]{22}$/.test(c.id)) continue;
+        const id = liveOf(await page('https://www.youtube.com/channel/' + c.id + '/live'));
+        if (id && ID.test(id)) lv[c.id] = id;
+        console.log(c.id, c.name, '→', lv[c.id] || 'canlı değil');
+      } catch (e) { console.error(c.id + ': ' + e.message); }
+    }
+  } catch (e) { console.error('yt-channels.json: ' + e.message); }
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  fs.writeFileSync(outFile, JSON.stringify({ t: Date.now(), v, ch }));
+  fs.writeFileSync(outFile, JSON.stringify({ t: Date.now(), v, ch, lv }));
 }
