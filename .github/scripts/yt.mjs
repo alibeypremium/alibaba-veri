@@ -16,6 +16,13 @@ export function liveOf(html) {
   const c = h.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/);
   return c && /"isLiveNow":true|"isLive":true/.test(h) ? c[1] : '';
 }
+// Lite: /live sayfasından canlı video, anlık izleyici sayısı ve kanal resmi. API anahtarı gerekmez.
+export function liveInfo(html) {
+  const h = String(html), id = liveOf(h);
+  const a = h.match(/"avatar":\{"thumbnails":\[\{"url":"(https:[^"]+)"/) || h.match(/<meta property="og:image" content="(https:\/\/yt3\.[^"]+)"/);
+  const n = id ? h.match(/"videoViewCountRenderer":\{"viewCount":\{"runs":\[[^\]]*\]\},"isLive":true.{0,200}?"originalViewCount":"(\d+)"/) || h.match(/"originalViewCount":"(\d+)"/) : null;
+  return { id: ID.test(id) ? id : '', viewers: n ? +n[1] : null, avatar: a ? a[1].replace(/\\u0026/g, '&') : '' };
+}
 async function page(u) {
   const r = await fetch(u, { headers: { 'user-agent': UA, 'accept-language': 'tr-TR,tr;q=0.9', cookie: 'CONSENT=YES+cb; SOCS=CAI' }, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -38,18 +45,19 @@ if (process.argv[1] && process.argv[1].endsWith('yt.mjs')) {
     } catch (e) { console.error(base + ': ' + e.message); }
   }
   // Lite sürüm: kişisel YouTube kanal listesinin (config/yt-channels.json) şu an canlı olanları → lv[UC…] = video kimliği
-  const lv = {};
+  const lv = {}, av = {}, vw = {};
   try {
     const mine = JSON.parse(fs.readFileSync(new URL('../../config/yt-channels.json', import.meta.url), 'utf8'));
     for (const c of mine) {
       try {
         if (!/^UC[\w-]{22}$/.test(c.id)) continue;
-        const id = liveOf(await page('https://www.youtube.com/channel/' + c.id + '/live'));
-        if (id && ID.test(id)) lv[c.id] = id;
-        console.log(c.id, c.name, '→', lv[c.id] || 'canlı değil');
+        const info = liveInfo(await page('https://www.youtube.com/channel/' + c.id + '/live'));
+        if (info.avatar) av[c.id] = info.avatar;
+        if (info.id) { lv[c.id] = info.id; if (info.viewers != null) vw[c.id] = info.viewers; }
+        console.log(c.id, c.name, '→', info.id ? info.id + ' · ' + info.viewers + ' izleyen' : 'canlı değil');
       } catch (e) { console.error(c.id + ': ' + e.message); }
     }
   } catch (e) { console.error('yt-channels.json: ' + e.message); }
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  fs.writeFileSync(outFile, JSON.stringify({ t: Date.now(), v, ch, lv }));
+  fs.writeFileSync(outFile, JSON.stringify({ t: Date.now(), v, ch, lv, av, vw }));
 }
