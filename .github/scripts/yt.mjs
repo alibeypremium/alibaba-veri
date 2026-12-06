@@ -23,6 +23,12 @@ export function liveInfo(html) {
   const n = id ? h.match(/"videoViewCountRenderer":\{"viewCount":\{"runs":\[[^\]]*\]\},"isLive":true.{0,200}?"originalViewCount":"(\d+)"/) || h.match(/"originalViewCount":"(\d+)"/) : null;
   return { id: ID.test(id) ? id : '', viewers: n ? +n[1] : null, avatar: a ? a[1].replace(/\\u0026/g, '&') : '' };
 }
+// Kanal resmi: kanalın kendi sayfasında (/channel/UC…) hep bulunur; canlı sayfasında bazen yoktur
+export function avatarOf(html) {
+  const h = String(html);
+  const m = h.match(/<meta property="og:image" content="(https:\/\/yt3\.[^"]+)"/) || h.match(/<link itemprop="thumbnailUrl" href="(https:\/\/yt3\.[^"]+)"/) || h.match(/"avatar":\{"thumbnails":\[\{"url":"(https:[^"]+)"/);
+  return m ? m[1].replace(/\\u0026/g, '&') : '';
+}
 async function page(u) {
   const r = await fetch(u, { headers: { 'user-agent': UA, 'accept-language': 'tr-TR,tr;q=0.9', cookie: 'CONSENT=YES+cb; SOCS=CAI' }, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -45,7 +51,7 @@ if (process.argv[1] && process.argv[1].endsWith('yt.mjs')) {
     } catch (e) { console.error(base + ': ' + e.message); }
   }
   // Lite sürüm: kişisel YouTube kanal listesinin (config/yt-channels.json) şu an canlı olanları → lv[UC…] = video kimliği
-  const lv = {}, av = {}, vw = {};
+  const lv = {}, av = { ...(prev.av || {}) }, vw = {};
   try {
     const mine = JSON.parse(fs.readFileSync(new URL('../../config/yt-channels.json', import.meta.url), 'utf8'));
     for (const c of mine) {
@@ -53,6 +59,7 @@ if (process.argv[1] && process.argv[1].endsWith('yt.mjs')) {
         if (!/^UC[\w-]{22}$/.test(c.id)) continue;
         const info = liveInfo(await page('https://www.youtube.com/channel/' + c.id + '/live'));
         if (info.avatar) av[c.id] = info.avatar;
+        else if (!av[c.id]) { try { const a = avatarOf(await page('https://www.youtube.com/channel/' + c.id)); if (a) av[c.id] = a; } catch (e) { console.error(c.id + ' resim: ' + e.message); } }
         if (info.id) { lv[c.id] = info.id; if (info.viewers != null) vw[c.id] = info.viewers; }
         console.log(c.id, c.name, '→', info.id ? info.id + ' · ' + info.viewers + ' izleyen' : 'canlı değil');
       } catch (e) { console.error(c.id + ': ' + e.message); }

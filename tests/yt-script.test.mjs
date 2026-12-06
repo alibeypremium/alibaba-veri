@@ -15,9 +15,16 @@ test('yt.mjs: tv.js\'teki embed kimlikleri okunur, kanal ve canlı yayın sayfad
   assert.equal(liveOf('<link rel="canonical" href="https://www.youtube.com/channel/UCaO-M1dXacMwtyg0Pvovk4w">'), '');
 });
 
-import { liveInfo } from '../.github/scripts/yt.mjs';
+import { liveInfo, avatarOf } from '../.github/scripts/yt.mjs';
 test('liveInfo: canlı id, izleyici ve kanal resmi', () => {
   const h = '<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk"> "isLiveNow":true "avatar":{"thumbnails":[{"url":"https://yt3.ggpht.com/x=s88"}]} "videoViewCountRenderer":{"viewCount":{"runs":[{"text":"a"}]},"isLive":true,"originalViewCount":"110"}';
   assert.deepEqual(liveInfo(h), { id: 'abcdefghijk', viewers: 110, avatar: 'https://yt3.ggpht.com/x=s88' });
   assert.equal(liveInfo('<meta property="og:image" content="https://yt3.googleusercontent.com/a"> "isLiveNow":false').viewers, null);
+});
+
+test('avatarOf: kanal sayfasından resim (og:image, itemprop, avatar)', () => {
+  assert.equal(avatarOf('<meta property="og:image" content="https://yt3.googleusercontent.com/a=s900">'), 'https://yt3.googleusercontent.com/a=s900');
+  assert.equal(avatarOf('<link itemprop="thumbnailUrl" href="https://yt3.ggpht.com/b">'), 'https://yt3.ggpht.com/b');
+  assert.equal(avatarOf('"avatar":{"thumbnails":[{"url":"https://yt3.ggpht.com/c\\u0026x"'), 'https://yt3.ggpht.com/c&x');
+  assert.equal(avatarOf('<html></html>'), '');
 });
