@@ -4,21 +4,12 @@ jobs:
   d:
     runs-on: ubuntu-latest
     steps:
-      - name: TRT1 kanal resmi
+      - name: Habertürk akış
         shell: bash {0}
         run: |
-          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
-          curl -s -m 20 -A "$UA" -H "Cookie: CONSENT=YES+cb; SOCS=CAI" "https://www.youtube.com/channel/UCvFudBDDILdDljN4VIZ4Msw" -o /tmp/y.html -w "yt kod=%{http_code}\n"
-          u=$(grep -o '<meta property="og:image" content="[^"]*' /tmp/y.html | head -1 | sed 's/.*content="//'); echo "OG=$u"
-          grep -o '<meta property="og:title" content="[^"]*' /tmp/y.html | head -1
-          u64=$(echo "$u" | sed 's/=s[0-9]*.*$/=s96-c-k-c0x00ffffff-no-rj/'); echo "U64=$u64"
-          curl -s -L -m 20 -A "$UA" "$u64" -o /tmp/a.jpg -w "img kod=%{http_code} tip=%{content_type} boyut=%{size_download}\n"
-          echo "B64START"; base64 -w0 /tmp/a.jpg; echo; echo "B64END"
-      - name: Habertürk canlı yayın sayfası
-        shell: bash {0}
-        run: |
-          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
-          curl -s -m 25 -L -A "$UA" "https://www.haberturk.com/canliyayin" -o /tmp/h.html -w "ht kod=%{http_code} boyut=%{size_download}\n"
-          grep -o 'https\?:[^"'"'"' <>\\]*\.m3u8[^"'"'"' <>\\]*' /tmp/h.html | sort -u | head -10 | sed 's/^/M3U8 /'
-          grep -o '[^"'"'"' <>]*daioncdn[^"'"'"' <>]*' /tmp/h.html | sort -u | head -5 | sed 's/^/DAION /'
-          grep -o '"\(liveUrl\|streamUrl\|hlsUrl\|videoUrl\|src\)":"[^"]*"' /tmp/h.html | sort -u | head -10 | sed 's/^/KEY /'
+          U='https://ciner.daioncdn.net/haberturktv/haberturktv.m3u8?app=c98ab0b0-50cc-495b-bb37-778e91f5ff5b&ce=3'
+          curl -s -m 15 -D /tmp/h.txt -o /tmp/m.m3u8 -H "Origin: https://alibabaterminal.com" -A "Mozilla/5.0" "$U" -w "ana kod=%{http_code}\n"; grep -i -E "^HTTP|access-control-allow-origin|content-type" /tmp/h.txt; head -c 700 /tmp/m.m3u8; echo
+          sub=$(grep -v '^#' /tmp/m.m3u8 | head -1); echo "SUB=$sub"
+          curl -s -m 15 -D /tmp/h2.txt -o /tmp/s.m3u8 -H "Origin: https://alibabaterminal.com" -A "Mozilla/5.0" "https://ciner.daioncdn.net/haberturktv/$sub" -w "alt kod=%{http_code}\n"; grep -i -E "^HTTP|access-control-allow-origin" /tmp/h2.txt; head -c 500 /tmp/s.m3u8
+          seg=$(grep -v '^#' /tmp/s.m3u8 | head -1); echo "SEG=$seg"
+          curl -s -m 15 -D - -o /dev/null -H "Origin: https://alibabaterminal.com" -A "Mozilla/5.0" "https://ciner.daioncdn.net/haberturktv/$seg" | grep -i -E "^HTTP|access-control-allow-origin|content-type"
