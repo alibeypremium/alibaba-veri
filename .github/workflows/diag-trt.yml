@@ -1,0 +1,16 @@
+name: diag-trt
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash {0}
+        run: |
+          for u in https://tv-trtbelgesel.medya.trt.com.tr/master.m3u8 https://tv-trtbelgesel.medya.trt.com.tr/master_720.m3u8; do
+            echo "== $u"; curl -s -m 15 -D - -o /tmp/b.m3u8 -H "Origin: https://alibabaterminal.com" -A "Mozilla/5.0" "$u" | grep -i -E "^HTTP|access-control-allow-origin"; head -c 300 /tmp/b.m3u8; echo
+          done
+          curl -s -m 20 -A "Mozilla/5.0" -H "Accept-Language: tr" "https://www.youtube.com/@trtbelgesel" -o /tmp/y.html
+          grep -o 'og:image" content="[^"]*' /tmp/y.html | head -2
+          img=$(grep -o 'og:image" content="[^"]*' /tmp/y.html | head -1 | sed 's/.*content="//; s/=s[0-9]*-c.*//')
+          curl -s -m 20 "${img}=s96-c-k-c0x00ffffff-no-rj" -o /tmp/a.jpg; file /tmp/a.jpg; ls -l /tmp/a.jpg
+          echo "B64START"; base64 -w0 /tmp/a.jpg; echo; echo "B64END"
