@@ -4,28 +4,13 @@ jobs:
   d:
     runs-on: ubuntu-latest
     steps:
-      - name: aday akışlar
-        shell: bash {0}
-        run: |
-          for u in "https://tv-trt1.medya.trt.com.tr/master.m3u8" "https://trt.daioncdn.net/trt-1/master.m3u8?app=web" "https://tv-trt1.live.trt.com.tr/master.m3u8"; do
-            echo "== $u"; curl -s -m 15 -A "Mozilla/5.0" -o /tmp/o.txt -w "kod=%{http_code} tip=%{content_type} boyut=%{size_download}\n" "$u"; head -c 400 /tmp/o.txt; echo
-          done
-      - name: CORS ve parçalar
+      - name: parça CORS
         shell: bash {0}
         run: |
           B=https://tv-trt1.medya.trt.com.tr
-          curl -s -m 15 -D - -o /dev/null -H "Origin: https://alibabaterminal.com" -A "Mozilla/5.0" $B/master.m3u8 | grep -i -E "^HTTP|access-control|content-type"
-          curl -s -m 15 -A "Mozilla/5.0" $B/master_720.m3u8 -o /tmp/p.m3u8 -w "720 kod=%{http_code}\n"; head -c 500 /tmp/p.m3u8; echo
-          curl -s -m 15 -A "Mozilla/5.0" $B/master.m3u8 | grep -E "^master" 
-          seg=$(grep -v '^#' /tmp/p.m3u8 | head -1); echo "seg=$seg"
-          curl -s -m 15 -D - -o /dev/null -H "Origin: https://alibabaterminal.com" -A "Mozilla/5.0" "$B/$seg" | grep -i -E "^HTTP|access-control|content-type"
-      - name: tabii sayfası ve logo
-        shell: bash {0}
-        run: |
-          curl -s -m 20 -A "Mozilla/5.0" "https://www.tabii.com/tr/watch/live/trt1" -o /tmp/t.html -w "tabii kod=%{http_code} boyut=%{size_download}\n"
-          grep -o 'https://[^" ]*\.\(m3u8\|mpd\)[^" ]*' /tmp/t.html | head -5
-          grep -o '<meta property="og:[^>]*>' /tmp/t.html | head -5
+          seg=$(curl -s -m 15 -A "Mozilla/5.0" $B/master_360.m3u8 | grep -v '^#' | head -1); echo "SEG=$seg"
+          curl -s -m 15 -D - -o /dev/null -H "Origin: https://alibabaterminal.com" -A "Mozilla/5.0" "$B/$seg" | grep -i -E "^HTTP|access-control-allow-origin|content-type"
       - name: Wikimedia logo ara
         shell: bash {0}
         run: |
-          curl -s -m 20 -A "alibaba-diag/1.0" "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=TRT+1+logo&srnamespace=6&srlimit=8&format=json" | python3 -c "import json,sys;d=json.load(sys.stdin);[print(x['title']) for x in d['query']['search']]"
+          curl -s -m 20 -A "alibaba-diag/1.0 (contact: github)" "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=TRT+1+logo&srnamespace=6&srlimit=10&format=json" | python3 -c "import json,sys;d=json.load(sys.stdin);[print('LOGO',x['title']) for x in d['query']['search']]"
