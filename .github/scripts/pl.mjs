@@ -58,8 +58,9 @@ async function main(out) {
   const prev = await prevOf(), p = {};
   for (const id of cfg.playlists.filter(x => PL.test(x))) {
     try {
-      const r = playlistOf(await page('https://www.youtube.com/playlist?list=' + id));
-      if (r.v.length) p[id] = r; else throw new Error('video yok');
+      const html = await page('https://www.youtube.com/playlist?list=' + id), r = playlistOf(html);
+      if (r.v.length) p[id] = r;
+      else throw new Error('video yok (sayfa ' + html.length + ' bayt; ytInitialData=' + /ytInitialData/.test(html) + ' playlistVideoRenderer=' + /playlistVideoRenderer/.test(html) + ' lockupViewModel=' + /lockupViewModel/.test(html) + ' consent=' + /consent\.youtube/.test(html) + ' baslik=' + ((html.match(/<title>([^<]*)/) || [])[1] || '') + ')');
       console.log(id, r.v.length, 'video', r.n);
     } catch (e) {
       console.error(id + ': ' + e.message);
