@@ -8,7 +8,12 @@ jobs:
         run: |
           UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
           curl -s -m 20 -A "$UA" "https://www.tabii.com/tr/watch/live/trtbelgesel?trackId=150012" -o /tmp/t.html
-          echo "== belgesel geçen yerler"; grep -o -i '.\{120\}belgesel.\{160\}' /tmp/t.html | head -8
-          echo "== trt1 ile kıyas"; grep -o -i '.\{60\}tv-trt1.\{80\}' /tmp/t.html | head -3
-          echo "== script src"; grep -o '/[^" ]*\.js' /tmp/t.html | sort -u | head -20
-          for h in tv-trtbelgesel; do for p in master.m3u8 master_720.m3u8 trtbelgesel.m3u8; do curl -s -m 10 -D - -o /dev/null -A "$UA" "https://$h.medya.trt.com.tr/$p" | grep -i -E "^HTTP|x-cache|server|via" | tr '\n' ' '; echo; done; done
+          echo "== urls"
+          python3 - <<'PY'
+          import re
+          t=open('/tmp/t.html',encoding='utf8').read()
+          i=t.find('"id":150012,"contentType":"livestream"')
+          seg=t[i:i+6000]
+          print(re.findall(r'"type":"[^"]*","[^}]{0,200}?"url":"[^"]+"',seg)[:8])
+          print(re.findall(r'"url":"(https[^"]+)"',seg)[:10])
+          PY
