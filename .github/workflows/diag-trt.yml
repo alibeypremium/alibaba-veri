@@ -7,13 +7,8 @@ jobs:
       - shell: bash {0}
         run: |
           UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-          echo "== tabii"; curl -s -m 20 -A "$UA" "https://www.tabii.com/tr/watch/live/trtbelgesel?trackId=150012" -o /tmp/t.html -w "kod=%{http_code} boyut=%{size_download}\n"
-          grep -o 'https\?://[^"\\ ]*m3u8[^"\\ ]*' /tmp/t.html | sort -u | head
-          echo "== tahminler"
-          for h in tv-trtbelgesel tv-trtbelgesel2 tv-trt-belgesel trtbelgesel tv-trtbel; do for p in master.m3u8 live.m3u8; do
-            c=$(curl -s -m 10 -o /dev/null -A "$UA" -w "%{http_code}" "https://$h.medya.trt.com.tr/$p"); echo "$h/$p $c"; done; done
-          echo "== trt1 (çalışan) kıyas"; curl -s -m 10 -o /dev/null -A "$UA" -w "%{http_code}\n" https://tv-trt1.medya.trt.com.tr/master.m3u8
-          echo "== yt"; curl -s -m 20 -L -A "$UA" -H "Accept-Language: tr-TR,tr;q=0.9" -b "CONSENT=YES+1; SOCS=CAI" "https://www.youtube.com/@trtbelgesel" -o /tmp/y.html -w "kod=%{http_code} boyut=%{size_download}\n"
-          grep -o 'og:image" content="[^"]*' /tmp/y.html | head -2
-          img=$(grep -o 'og:image" content="[^"]*' /tmp/y.html | head -1 | sed 's/.*content="//; s/=s[0-9]*-c.*//')
-          [ -n "$img" ] && curl -s -m 20 "${img}=s96-c-k-c0x00ffffff-no-rj" -o /tmp/a.jpg && file /tmp/a.jpg && { echo B64START; base64 -w0 /tmp/a.jpg; echo; echo B64END; }
+          curl -s -m 20 -A "$UA" "https://www.tabii.com/tr/watch/live/trtbelgesel?trackId=150012" -o /tmp/t.html
+          echo "== belgesel geçen yerler"; grep -o -i '.\{120\}belgesel.\{160\}' /tmp/t.html | head -8
+          echo "== trt1 ile kıyas"; grep -o -i '.\{60\}tv-trt1.\{80\}' /tmp/t.html | head -3
+          echo "== script src"; grep -o '/[^" ]*\.js' /tmp/t.html | sort -u | head -20
+          for h in tv-trtbelgesel; do for p in master.m3u8 master_720.m3u8 trtbelgesel.m3u8; do curl -s -m 10 -D - -o /dev/null -A "$UA" "https://$h.medya.trt.com.tr/$p" | grep -i -E "^HTTP|x-cache|server|via" | tr '\n' ' '; echo; done; done
