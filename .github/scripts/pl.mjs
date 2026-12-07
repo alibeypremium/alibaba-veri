@@ -34,8 +34,16 @@ export function playlistOf(html) {
         if (VID.test(r.videoId || '') && !seen.has(r.videoId) && r.isPlayable !== false) { seen.add(r.videoId); v.push([r.videoId, txt(r.title).slice(0, 120)]); }
       }
       if (!n && o.playlistHeaderRenderer) n = txt(o.playlistHeaderRenderer.title);
+      // yeni YouTube düzeni: liste öğeleri lockupViewModel
+      const l = o.lockupViewModel;
+      if (l && VID.test(l.contentId || '') && /VIDEO/.test(l.contentType || 'VIDEO') && !seen.has(l.contentId)) {
+        seen.add(l.contentId);
+        const m = l.metadata && l.metadata.lockupMetadataViewModel;
+        v.push([l.contentId, String((m && m.title && m.title.content) || '').slice(0, 120)]);
+      }
     });
   }
+  if (!n) { const t = String(html).match(/<title>([^<]*?)(?: - YouTube)?<\/title>/); if (t) n = t[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"'); }
   if (!v.length) {   // yedek: yalnızca kimlikler
     for (const m of String(html).matchAll(/"playlistVideoRenderer":\{"videoId":"([\w-]{11})"/g)) if (!seen.has(m[1])) { seen.add(m[1]); v.push([m[1], '']); }
   }

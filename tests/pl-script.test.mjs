@@ -23,3 +23,12 @@ test('playlistOf: ytInitialData okunamazsa kimlikler yedek düzenle alınır; bo
   assert.deepEqual(r.v, [['DDDDDDDDDDD', ''], ['EEEEEEEEEEE', '']]);
   assert.deepEqual(playlistOf('<html></html>'), { n: '', v: [] });
 });
+
+test('playlistOf: yeni YouTube düzeni (lockupViewModel), liste adı <title> içinden', () => {
+  const html = '<title>Afacan &#39;Louie - YouTube</title>' + page({ items: [
+    { lockupViewModel: { contentId: 'FFFFFFFFFFF', contentType: 'LOCKUP_CONTENT_TYPE_VIDEO', metadata: { lockupMetadataViewModel: { title: { content: 'Bölüm 1' } } } } },
+    { lockupViewModel: { contentId: 'PLxxxxxxxxxxxxxxxxxx', contentType: 'LOCKUP_CONTENT_TYPE_PLAYLIST' } },
+    { lockupViewModel: { contentId: 'GGGGGGGGGGG', contentType: 'LOCKUP_CONTENT_TYPE_VIDEO' } }
+  ] });
+  assert.deepEqual(playlistOf(html), { n: "Afacan 'Louie", v: [['FFFFFFFFFFF', 'Bölüm 1'], ['GGGGGGGGGGG', '']] });
+});
