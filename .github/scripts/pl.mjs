@@ -49,6 +49,27 @@ export function playlistOf(html) {
   }
   return { n: n.slice(0, 120), v: v.slice(0, MAX) };
 }
+// Gömmeye kapalı videolar oEmbed'de 401 verir; Lite'ta "video değişiyor/oynamıyor" yapmasın diye elenir.
+export async function embeddable(id, fetcher = fetch) {
+  try {
+    const r = await fetcher('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id), { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10000) });
+    if (r.status === 401 || r.status === 403 || r.status === 404) return false;
+    return r.ok ? true : null;   // null: bilinmiyor (geçici hata)
+  } catch (e) { return null; }
+}
+export async function filterEmbeddable(list, known = {}, fetcher = fetch, conc = 8) {
+  const out = new Array(list.length);
+  let i = 0;
+  await Promise.all(Array.from({ length: conc }, async () => {
+    while (i < list.length) {
+      const k = i++, id = list[k][0];
+      const v = known[id] !== undefined ? known[id] : await embeddable(id, fetcher);
+      out[k] = v;
+      known[id] = v;
+    }
+  }));
+  return list.filter((_, k) => out[k] !== false);   // bilinmeyenler (null) kalır
+}
 async function page(u) {
   const r = await fetch(u, { headers: { 'user-agent': UA, 'accept-language': 'tr-TR,tr;q=0.9', cookie: 'CONSENT=YES+cb; SOCS=CAI' }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -63,11 +84,16 @@ async function prevOf() {
 async function main(out) {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const cfg = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'config', 'cartoons.json'), 'utf8'));
-  const prev = await prevOf(), p = {};
+  const prev = await prevOf(), p = {}, known = {};
   for (const id of cfg.playlists.filter(x => PL.test(x))) {
     try {
       const html = await page('https://www.youtube.com/playlist?list=' + id), r = playlistOf(html);
-      if (r.v.length) p[id] = r;
+      if (r.v.length) {
+        const before = r.v.length;
+        r.v = await filterEmbeddable(r.v, known);
+        console.log(id, 'gömülebilir:', r.v.length + '/' + before);
+        p[id] = r;
+      }
       else throw new Error('video yok (sayfa ' + html.length + ' bayt; ytInitialData=' + /ytInitialData/.test(html) + ' playlistVideoRenderer=' + /playlistVideoRenderer/.test(html) + ' lockupViewModel=' + /lockupViewModel/.test(html) + ' consent=' + /consent\.youtube/.test(html) + ' baslik=' + ((html.match(/<title>([^<]*)/) || [])[1] || '') + ')');
       console.log(id, r.v.length, 'video', r.n);
     } catch (e) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { playlistOf } from '../.github/scripts/pl.mjs';
+import { playlistOf, embeddable, filterEmbeddable } from '../.github/scripts/pl.mjs';
 
 const page = d => '<html><script>var ytInitialData = ' + JSON.stringify(d) + ';</script></html>';
 
@@ -31,4 +31,16 @@ test('playlistOf: yeni YouTube düzeni (lockupViewModel), liste adı <title> iç
     { lockupViewModel: { contentId: 'GGGGGGGGGGG', contentType: 'LOCKUP_CONTENT_TYPE_VIDEO' } }
   ] });
   assert.deepEqual(playlistOf(html), { n: "Afacan 'Louie", v: [['FFFFFFFFFFF', 'Bölüm 1'], ['GGGGGGGGGGG', '']] });
+});
+
+test('embeddable/filterEmbeddable: gömmeye kapalı (401/404) elenir, geçici hata ve çalışanlar kalır', async () => {
+  const st = { AAAAAAAAAAA: 200, BBBBBBBBBBB: 401, CCCCCCCCCCC: 404, DDDDDDDDDDD: 500 };
+  const fake = async u => { const id = decodeURIComponent(u).match(/v=([\w-]{11})/)[1]; return { status: st[id], ok: st[id] === 200 }; };
+  assert.equal(await embeddable('AAAAAAAAAAA', fake), true);
+  assert.equal(await embeddable('BBBBBBBBBBB', fake), false);
+  assert.equal(await embeddable('DDDDDDDDDDD', fake), null);
+  const list = Object.keys(st).map(i => [i, 'x']);
+  const known = {};
+  assert.deepEqual((await filterEmbeddable(list, known, fake)).map(x => x[0]), ['AAAAAAAAAAA', 'DDDDDDDDDDD']);
+  assert.equal(known.BBBBBBBBBBB, false);
 });
