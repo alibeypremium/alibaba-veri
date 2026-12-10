@@ -28,3 +28,9 @@ test('avatarOf: kanal sayfasından resim (og:image, itemprop, avatar)', () => {
   assert.equal(avatarOf('"avatar":{"thumbnails":[{"url":"https://yt3.ggpht.com/c\\u0026x"'), 'https://yt3.ggpht.com/c&x');
   assert.equal(avatarOf('<html></html>'), '');
 });
+
+test('liveOf: planlanmış (başlamamış) yayın canlı sayılmaz', () => {
+  const h = '"currentVideoEndpoint":{"commandMetadata":{"webCommandMetadata":{"url":"/watch?v=BfcPku_WMxo"}}} "isLive":true "isUpcoming":true "playabilityStatus":{"status":"LIVE_STREAM_OFFLINE","reason":"2 saat sonra"}';
+  assert.equal(liveOf(h), '');
+  assert.equal(liveOf(h.replace('LIVE_STREAM_OFFLINE', 'OK')), 'BfcPku_WMxo');
+});

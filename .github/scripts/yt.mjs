@@ -11,6 +11,9 @@ export function channelOf(html) { const m = String(html).match(/"(?:externalChan
 // (canonical adresi JS ile dolduğu için güvenilmez).
 export function liveOf(html) {
   const h = String(html);
+  // Planlanmış (henüz başlamamış) yayın da "isLive":true taşır; oynatıcı yanıtındaki durum LIVE_STREAM_OFFLINE ise canlı sayılmaz
+  // ("isUpcoming" kullanılmaz: önerilen videolarda da geçebilir)
+  if (/"playabilityStatus":\{"status":"LIVE_STREAM_OFFLINE"/.test(h)) return '';
   const m = h.match(/"currentVideoEndpoint":.{0,400}?"url":"\/watch\?v=([\w-]{11})/);
   if (m) { const f = h.match(/"isLive":(true|false)/); return f && f[1] === 'true' ? m[1] : ''; }
   const c = h.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/);
