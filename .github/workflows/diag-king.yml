@@ -1,0 +1,16 @@
+name: diag-king
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash {0}
+        run: |
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+          curl -s -m 25 -L -A "$UA" -H "Accept-Language: tr-TR,tr;q=0.9" -b "CONSENT=YES+cb; SOCS=CAI" "https://www.youtube.com/channel/UCvtYS6CEtejhmg9xhvqzVAQ/live" -o /tmp/k.html -w "kod=%{http_code} boyut=%{size_download}\n"
+          echo "== bayraklar"
+          for k in isLive isLiveNow isUpcoming isLiveContent liveBroadcastDetails upcomingEventData startTimestamp; do echo "$k: $(grep -o "\"$k\":[^,}]\{0,24\}" /tmp/k.html | sort | uniq -c | tr '\n' ' ')"; done
+          echo "== currentVideoEndpoint"; grep -o '"currentVideoEndpoint":.\{0,200\}' /tmp/k.html | head -2
+          echo "== status"; grep -o '"playabilityStatus":{"status":"[A-Z_]*"[^}]\{0,160\}' /tmp/k.html | head -2
+          echo "== badge"; grep -o '"style":"LIVE_[A-Z_]*"\|"label":"[^"]*\(CANLI\|LIVE\|Planlan\|Scheduled\|Yaklaşan\)[^"]*"' /tmp/k.html | sort | uniq -c | head
+          echo "== title"; grep -o '<title>[^<]*' /tmp/k.html
