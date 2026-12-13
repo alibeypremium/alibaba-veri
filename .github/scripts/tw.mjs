@@ -147,6 +147,28 @@ async function videoOf(id) {
   return pickMp4(await synJson(id));
 }
 
+// Popüler havuzu (pop.json): son 24 saatin tweet'leri beğeni sayısıyla birikir; sitedeki Günlük Brifing bunu okur.
+// Beğeni X'in tweet-result yanıtındaki favorite_count alanıdır (okunma sayısı bu yanıtta yok).
+export const POP_WINDOW = 24 * 3600e3;
+const POP_MAX = 200, POP_LOOK = 40, POP_RECHECK = 30 * 60e3;
+export function mergePop(prev, items, now = Date.now()) {
+  const m = new Map();
+  for (const x of prev || []) if (x && x.id) m.set(x.id, x);
+  for (const it of items) { const o = m.get(it.id) || {}; m.set(it.id, { ...it, ...(o.fav >= 0 ? { fav: o.fav } : {}), ...(o.ct ? { ct: o.ct } : {}) }); }
+  return [...m.values()].filter((x) => now - Date.parse(x.d) <= POP_WINDOW).sort((a, b) => Date.parse(b.d) - Date.parse(a.d)).slice(0, POP_MAX);
+}
+// Sıradaki bakılacaklar: hiç bakılmamışlar önce, sonra en eski bakılanlar.
+export const popDue = (pool, now = Date.now()) => pool.filter((x) => now - (x.ct || 0) > POP_RECHECK).sort((a, b) => (a.ct || 0) - (b.ct || 0)).slice(0, POP_LOOK);
+export async function fillLikes(pool, look = synJson, wait = 300) {
+  let fail = 0, ok = 0;
+  for (const it of popDue(pool)) {
+    try { const n = (await look(it.id))?.favorite_count; if (Number.isFinite(n)) { it.fav = n; ok++; } it.ct = Date.now(); fail = 0; }
+    catch (e) { console.log('tw beğeni hata', it.id, e.message); if (++fail >= 5) break; }   // art arda hata: sınır yenmiş olabilir, bu turda dur
+    await new Promise((r) => setTimeout(r, wait));
+  }
+  return ok;
+}
+
 async function get(host) {
   const r = await fetch('https://' + host + '/i/lists/' + LIST + '/rss', { headers: { 'user-agent': UA, accept: 'application/rss+xml,text/xml;q=0.9,*/*;q=0.8' }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -209,6 +231,11 @@ if (process.argv[1] && process.argv[1].endsWith('tw.mjs')) {
     fs.mkdirSync(path.dirname(outFile), { recursive: true });
     fs.writeFileSync(outFile, JSON.stringify({ t: Date.now(), url: 'https://x.com/i/lists/' + LIST, name: title, src: used.join(','), p, items }));
     console.log('tw yazıldı', items.length, 'tweet, en yeni', items[0].d);
+    let old = [];
+    try { const r = await fetch('https://raw.githubusercontent.com/' + (process.env.GITHUB_REPOSITORY || 'alibeypremium/alibaba-veri') + '/veri-tw/pop.json', { signal: AbortSignal.timeout(10000) }); if (r.ok) old = (await r.json()).items || []; } catch {}
+    const pool = mergePop(old, items), ok = await fillLikes(pool);
+    fs.writeFileSync(path.join(path.dirname(outFile), 'pop.json'), JSON.stringify({ t: Date.now(), items: pool }));
+    console.log('tw popüler', pool.length, 'tweet,', ok, 'beğeni güncellendi');
     process.exit(0);
   }
   console.error('Hiçbir Nitter örneği çalışmadı: ' + errs.join(' | '));

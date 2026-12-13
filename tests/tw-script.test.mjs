@@ -114,3 +114,17 @@ test('profil yedeği: tweet-result "user" alanından ad ve büyük profil resmi'
   assert.equal(profileFromSyn({}), null);
   assert.equal(profileFromSyn(null), null);
 });
+
+test('popüler havuzu: 24 saatten eski düşer, beğeni korunur, art arda hatada durur', async () => {
+  const { mergePop, popDue, fillLikes } = await import('../.github/scripts/tw.mjs');
+  const now = Date.now(), at = (h) => new Date(now - h * 36e5).toISOString();
+  const pool = mergePop([{ id: '1', d: at(2), fav: 50, ct: now }, { id: '2', d: at(30), fav: 999 }], [{ id: '1', d: at(2), t: 'x' }, { id: '3', d: at(1) }], now);
+  assert.deepEqual(pool.map((x) => x.id), ['3', '1']);
+  assert.equal(pool[1].fav, 50);
+  assert.deepEqual(popDue(pool, now).map((x) => x.id), ['3']);
+  assert.equal(await fillLikes(pool, async () => ({ favorite_count: 7 }), 0), 1);
+  assert.equal(pool[0].fav, 7);
+  let calls = 0;
+  await fillLikes(Array.from({ length: 9 }, (_, i) => ({ id: String(i) })), async () => { calls++; throw new Error('429'); }, 0);
+  assert.equal(calls, 5);
+});
