@@ -6,20 +6,30 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock cheerio@1.0.0
       - shell: bash {0}
         run: |
           UA='AliBabaTerminal/1.0 (kisisel pano; +https://github.com/alibeypremium/alibaba-terminal)'
           H=https://kurul.diyanet.gov.tr
-          curl -s -A "$UA" $H/tr/fetvalar -o f.html
-          echo "== sayfalama html"; grep -n -iE 'İlk sayfa|138\. sayfa|Sayfa başına|pagination|page-link' f.html | cut -c1-600 | head -8
-          first() { grep -oE '/tr/fetva/[^"]+' "$1" | head -1 | sed 's#.*/##'; }
-          echo "p1 first: $(first f.html)"
-          for q in '?page=2' '?sayfa=2' '?p=2' '?pageNumber=2' '?Page=2' '?pageSize=100' '?sayfaBoyutu=100' '?size=100' '?pageSize=100&page=2'; do
-            curl -s -A "$UA" "$H/tr/fetvalar$q" -o g.html; echo "$q -> $(first g.html) n=$(grep -oE '/tr/fetva/[^"]+' g.html | sort -u | wc -l) $(sed 's/<[^>]*>/ /g' g.html | tr -s ' \n' ' ' | grep -oE 'Sayfa [0-9]+/[0-9]+' | head -1)"
-          done
-          echo "== sayfa boyutu secenekleri"; grep -oE '<option[^>]*>[^<]*' f.html | head -12
-          echo "== fetva detay Soru/Cevap"; U=$(grep -oE '/tr/fetva/[^"]+' f.html | head -1)
-          curl -s -A "$UA" "$H$U" -o d.html; grep -oE '<h2[^>]*>[^<]*' d.html | head; grep -oE 'Kurul Karar No:[^<]{0,40}|Ana Alan:[^<]{0,60}|Tarih:[^<]{0,30}' d.html | head
-          echo "== karar adresi fetva guid"; G=$(first f.html); S=$(echo $U | cut -d/ -f4)
-          curl -s -A "$UA" -o k.html -w "karar/$S/$G %{http_code} %{size_download}\n" "$H/tr/kurul/karar/$S/$G"
-          for n in 2 3 4 5 6 7 8 9 10; do V=$(grep -oE '/tr/fetva/[^"]+' f.html | sed -n ${n}p); S2=$(echo $V|cut -d/ -f4); G2=$(echo $V|cut -d/ -f5); curl -s -A "$UA" -o /dev/null -w "$n karar-yolu %{http_code}\n" "$H/tr/kurul/karar/$S2/$G2"; done
+          curl -s -A "$UA" "$H/tr/fetvalar?sayfa=138" -o last.html; echo "son sayfa fetva sayisi: $(grep -oE '/tr/fetva/[^"]+' last.html | sort -u | wc -l)"
+          curl -s -A "$UA" "$H/tr/fetvalar?sayfa=139" -o over.html; echo "139. sayfa: $(grep -oE '/tr/fetva/[^"]+' over.html | sort -u | wc -l)"
+          curl -s -A "$UA" "$H/tr/fetvalar?sayfa=3" -o p3.html
+          for f in last p3; do grep -oE '/tr/fetva/[^"]+' $f.html | sort -u | sed -n '1p;3p;5p' > $f.txt; done
+          cat > t.mjs <<'JS'
+          import fs from 'node:fs';
+          import { parseDetail, parseSitemap } from './.github/scripts/kurul.mjs';
+          const H='https://kurul.diyanet.gov.tr', UA='AliBabaTerminal/1.0 (kisisel pano; +https://github.com/alibeypremium/alibaba-terminal)';
+          const sm = parseSitemap(await (await fetch(H+'/sitemap-static.xml',{headers:{'user-agent':UA}})).text());
+          const inSm = new Set(sm.map(x=>x.u));
+          for (const f of ['last.txt','p3.txt']) for (const p of fs.readFileSync(f,'utf8').split('\n').filter(Boolean)) {
+            const u = p.replace('/tr/fetva/','');
+            const html = await (await fetch(H+p,{headers:{'user-agent':UA}})).text();
+            const it = parseDetail(html,u);
+            console.log(inSm.has(u)?'[sitemapte]':'[sitemapte YOK]', u.slice(0,50), JSON.stringify(it && {n:it.n,d:it.d,c:it.c,s:it.s,q:it.q.slice(0,60),a:it.a.length,alen:it.a.join(' ').length,k:it.k.length}));
+          }
+          JS
+          sed -i 's/^          //' t.mjs; node t.mjs
