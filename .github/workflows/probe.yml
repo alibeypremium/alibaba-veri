@@ -10,16 +10,16 @@ jobs:
         run: |
           UA='AliBabaTerminal/1.0 (kisisel pano; +https://github.com/alibeypremium/alibaba-terminal)'
           H=https://kurul.diyanet.gov.tr
-          echo "== sitemap.xml"; curl -s -A "$UA" $H/sitemap.xml | grep -o '<loc>[^<]*</loc>' | head -20
-          echo "== robots"; curl -s -A "$UA" $H/robots.txt | head -20
-          for s in sitemap-fetva.xml sitemap-fetvalar.xml sitemap-dynamic.xml sitemap-kurul.xml; do echo "== $s"; curl -s -A "$UA" -o t.xml -w '%{http_code} %{size_download}\n' $H/$s; grep -c "/tr/fetva/" t.xml; done
           curl -s -A "$UA" $H/tr/fetvalar -o f.html
-          echo "== sayilar"; sed 's/<[^>]*>/ /g' f.html | tr -s ' \n' ' ' | grep -oE '.{60}1\.?375.{60}' | head -3
-          echo "== sayfalama"; grep -oiE '(page|sayfa|skip|take|pageNumber)[^"<> ]{0,40}' f.html | sort -u | head -20
-          grep -oE 'href="/tr/fetvalar[^"]*"' f.html | sort -u | head
-          grep -oE 'https://diykapi[^"'"'"' <]*' f.html | sort -u | head
-          grep -oE 'blazor[^"'"'"' <]{0,60}' f.html | sort -u | head -5
-          echo "== bir fetva"; U=$(grep -oE '/tr/fetva/[^"]+' f.html | head -1); echo $U
-          curl -s -A "$UA" "$H$U" -o d.html; wc -c d.html
-          sed 's/<[^>]*>/\n/g' d.html | grep -v '^\s*$' | sed -n 1,80p | cut -c1-200
-          echo "== api"; for p in /api/Fetva /api/fetva /api/Fetvalar /api/Faq /api/Fatwa /swagger/v1/swagger.json; do curl -s -A "$UA" -o a.txt -w "$p %{http_code} %{size_download}\n" https://diykapi.diyanet.gov.tr$p; head -c 200 a.txt; echo; done
+          echo "== sayfalama html"; grep -n -iE 'İlk sayfa|138\. sayfa|Sayfa başına|pagination|page-link' f.html | cut -c1-600 | head -8
+          first() { grep -oE '/tr/fetva/[^"]+' "$1" | head -1 | sed 's#.*/##'; }
+          echo "p1 first: $(first f.html)"
+          for q in '?page=2' '?sayfa=2' '?p=2' '?pageNumber=2' '?Page=2' '?pageSize=100' '?sayfaBoyutu=100' '?size=100' '?pageSize=100&page=2'; do
+            curl -s -A "$UA" "$H/tr/fetvalar$q" -o g.html; echo "$q -> $(first g.html) n=$(grep -oE '/tr/fetva/[^"]+' g.html | sort -u | wc -l) $(sed 's/<[^>]*>/ /g' g.html | tr -s ' \n' ' ' | grep -oE 'Sayfa [0-9]+/[0-9]+' | head -1)"
+          done
+          echo "== sayfa boyutu secenekleri"; grep -oE '<option[^>]*>[^<]*' f.html | head -12
+          echo "== fetva detay Soru/Cevap"; U=$(grep -oE '/tr/fetva/[^"]+' f.html | head -1)
+          curl -s -A "$UA" "$H$U" -o d.html; grep -oE '<h2[^>]*>[^<]*' d.html | head; grep -oE 'Kurul Karar No:[^<]{0,40}|Ana Alan:[^<]{0,60}|Tarih:[^<]{0,30}' d.html | head
+          echo "== karar adresi fetva guid"; G=$(first f.html); S=$(echo $U | cut -d/ -f4)
+          curl -s -A "$UA" -o k.html -w "karar/$S/$G %{http_code} %{size_download}\n" "$H/tr/kurul/karar/$S/$G"
+          for n in 2 3 4 5 6 7 8 9 10; do V=$(grep -oE '/tr/fetva/[^"]+' f.html | sed -n ${n}p); S2=$(echo $V|cut -d/ -f4); G2=$(echo $V|cut -d/ -f5); curl -s -A "$UA" -o /dev/null -w "$n karar-yolu %{http_code}\n" "$H/tr/kurul/karar/$S2/$G2"; done
