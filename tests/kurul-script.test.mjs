@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseDetail, parseSitemap } from '../.github/scripts/kurul.mjs';
+import { parseDetail, parseSitemap, parseFetvaList } from '../.github/scripts/kurul.mjs';
 
 const fx = fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'kurul-karar.html'), 'utf8');
 
@@ -56,4 +56,10 @@ test('Günün sorusu takvimi: tüm kararlar bir kez çıkınca yeni tur başlar'
   const first = Object.keys(gun).sort().slice(0, 5).map((d) => gun[d]);
   assert.equal(new Set(first).size, 5);
   assert.ok(items.some((x) => x.u === gun[addDays('2026-11-13', 5)]));
+});
+
+test('Kurul betiği: fetva listesi sayfasından adresleri ve toplam sayfa sayısını alır', () => {
+  const html = `<div>Sayfa 3/138</div><a href="/tr/fetva/a-b/019f-1">x</a><a href="/tr/fetva/a-b/019f-1">tekrar</a><a href="/tr/fetva/c-d/019f-2">y</a><a href="/tr/fetvalar">liste</a><a href="/tr/190-diyanet-fetva-hatti">190</a>`;
+  assert.deepEqual(parseFetvaList(html), { u: ['a-b/019f-1', 'c-d/019f-2'], pages: 138 });
+  assert.deepEqual(parseFetvaList('<html></html>'), { u: [], pages: 0 });
 });

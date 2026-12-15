@@ -20,6 +20,13 @@ export function parseSitemap(xml) {
   return out;
 }
 
+/** "Fetvalar" listesi (https://kurul.diyanet.gov.tr/tr/fetvalar?sayfa=N): sayfadaki fetva adresleri ve toplam sayfa sayısı. */
+export function parseFetvaList(html) {
+  const u = [...new Set([...html.matchAll(/href="\/tr\/fetva\/([^"\/]+\/[^"\/]+)"/g)].map((m) => decodeURIComponent(m[1]).replace(/\/+$/, '')))];
+  const pm = html.replace(/<[^>]*>/g, ' ').match(/Sayfa\s+\d+\s*\/\s*(\d+)/);
+  return { u, pages: pm ? +pm[1] : 0 };
+}
+
 /** Bir karar sayfasını ayrıştırır. Sınıf adlarına değil "Soru / Cevap / Anahtar Kelimeler" başlıklarına dayanır. */
 export function parseDetail(html, u) {
   const $ = cheerio.load(html);
@@ -84,6 +91,22 @@ async function get(url, tries = 3) {
   throw err;
 }
 
+/** Sitemap'te olmayan fetvalar dahil tüm fetva adresleri. Başarısız olursa null (eski kayıtlar korunur). */
+async function listFetvalar() {
+  try {
+    const first = parseFetvaList(await get(BASE + '/tr/fetvalar?sayfa=1'));
+    if (!first.pages || first.u.length < 5) throw new Error('liste ayrıştırılamadı');
+    const all = new Set(first.u);
+    for (let p = 2; p <= first.pages; p++) {
+      for (const x of parseFetvaList(await get(BASE + '/tr/fetvalar?sayfa=' + p)).u) all.add(x);
+      await new Promise((ok) => setTimeout(ok, 250));
+    }
+    console.log('fetvalar:', all.size, 'adres,', first.pages, 'sayfa');
+    if (all.size < Math.max(500, (first.pages - 1) * 9)) throw new Error('fetva listesi beklenenden kısa');
+    return [...all];
+  } catch (e) { console.log('fetva listesi alınamadı, eski fetvalar korunuyor:', e.message); return null; }
+}
+
 async function main(outDir) {
   fs.mkdirSync(outDir, { recursive: true });
   const prevFile = path.join(outDir, 'kurul.json');
@@ -92,7 +115,12 @@ async function main(outDir) {
   const list = parseSitemap(await get(SITEMAP));
   console.log('sitemap:', list.length, 'karar; eski kayıt:', prev.size);
   if (list.length < 100) throw new Error('sitemap beklenenden kısa, vazgeçildi');
-  const full = process.env.FULL === '1';
+  /* Fetvalar bölümü (kararların üst kümesi): sitemap'te olmayanlar f:1 ile eklenir; adresleri /tr/fetva/ altındadır. */
+  const fl = await listFetvalar();
+  const inSm = new Set(list.map((x) => x.u));
+  const fetvaOnly = fl ? fl.filter((u) => !inSm.has(u)) : [...prev.values()].filter((x) => x.f && !inSm.has(x.u)).map((x) => x.u);
+  for (const u of fetvaOnly) list.push({ u, m: '', f: 1 });
+  const full = process.env.FULL === '1' || new Date().getUTCDay() === 0;   // pazar günleri her şey yeniden indirilir (fetvalarda lastmod yok)
   const todo = list.filter((x) => full || !prev.has(x.u) || prev.get(x.u).m !== x.m);
   console.log('indirilecek:', todo.length);
   const got = new Map(), bad = [];
@@ -101,9 +129,9 @@ async function main(outDir) {
     while (next < todo.length) {
       const x = todo[next++];
       try {
-        const it = parseDetail(await get(BASE + '/tr/kurul/karar/' + x.u), x.u);
+        const it = parseDetail(await get(BASE + (x.f ? '/tr/fetva/' : '/tr/kurul/karar/') + x.u), x.u);
         if (!it) throw new Error('ayrıştırılamadı');
-        got.set(x.u, { ...it, m: x.m });
+        got.set(x.u, x.f ? { ...it, m: x.m, f: 1 } : { ...it, m: x.m });
       } catch (e) { bad.push(x.u + ' (' + e.message + ')'); }
       await new Promise((ok) => setTimeout(ok, 300));
     }
@@ -123,7 +151,7 @@ async function main(outDir) {
   try { prevOzet = JSON.parse(fs.readFileSync(path.join(outDir, 'kurul-ozet.json'), 'utf8')); } catch {}
   const { gun, cyc } = planGun(prevOzet, items, istDate(t));
   fs.writeFileSync(prevFile, JSON.stringify({ t, n: items.length, items }));
-  fs.writeFileSync(path.join(outDir, 'kurul-ozet.json'), JSON.stringify({ t, n: items.length, gun, cyc, items: items.map(({ u, n, d, c, s, q, k }) => ({ u, n, d, c, s, q, k })) }));
+  fs.writeFileSync(path.join(outDir, 'kurul-ozet.json'), JSON.stringify({ t, n: items.length, gun, cyc, items: items.map(({ u, n, d, c, s, q, k, f }) => (f ? { u, n, d, c, s, q, k, f } : { u, n, d, c, s, q, k })) }));
   console.log('yazıldı:', items.length, 'karar');
 }
 
