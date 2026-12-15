@@ -6,12 +6,13 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - run: |
+      - shell: bash {0}
+        run: |
           UA='AliBabaTerminal/1.0 (kisisel pano; +https://github.com/alibeypremium/alibaba-terminal)'
           H=https://kurul.diyanet.gov.tr
           echo "== sitemap.xml"; curl -s -A "$UA" $H/sitemap.xml | grep -o '<loc>[^<]*</loc>' | head -20
           echo "== robots"; curl -s -A "$UA" $H/robots.txt | head -20
-          for s in sitemap-fetva.xml sitemap-fetvalar.xml sitemap-dynamic.xml sitemap-kurul.xml; do echo "== $s"; curl -s -A "$UA" -o t.xml -w '%{http_code} %{size_download}\n' $H/$s; grep -c '/tr/fetva/' t.xml; done
+          for s in sitemap-fetva.xml sitemap-fetvalar.xml sitemap-dynamic.xml sitemap-kurul.xml; do echo "== $s"; curl -s -A "$UA" -o t.xml -w '%{http_code} %{size_download}\n' $H/$s; grep -c "/tr/fetva/" t.xml; done
           curl -s -A "$UA" $H/tr/fetvalar -o f.html
           echo "== sayilar"; sed 's/<[^>]*>/ /g' f.html | tr -s ' \n' ' ' | grep -oE '.{60}1\.?375.{60}' | head -3
           echo "== sayfalama"; grep -oiE '(page|sayfa|skip|take|pageNumber)[^"<> ]{0,40}' f.html | sort -u | head -20
