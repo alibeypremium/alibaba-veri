@@ -8,9 +8,17 @@ jobs:
     steps:
       - run: |
           UA='AliBabaTerminal/1.0 (kisisel pano; +https://github.com/alibeypremium/alibaba-terminal)'
-          curl -s -A "$UA" https://kurul.diyanet.gov.tr/sitemap.xml | head -c 1500; echo
-          curl -s -A "$UA" https://kurul.diyanet.gov.tr/sitemap-static.xml -o sm.xml
-          grep -o '<loc>[^<]*</loc>' sm.xml | sed -E 's#<loc>https://kurul.diyanet.gov.tr(/[^/]*/[^/]*/?[^/]*).*#\1#' | sed -E 's#(/kurul/karar|/soru).*#\1#' | sort | uniq -c | sort -rn | head -20
-          grep -o '<loc>[^<]*</loc>' sm.xml | grep -v '/kurul/karar/' | head -30
-          curl -s -A "$UA" https://kurul.diyanet.gov.tr/tr/fetvalar -o f.html; wc -c f.html; grep -o 'href="[^"]*"' f.html | sort -u | head -60
-          grep -oE '[0-9][0-9.]{2,6} *(fetva|sonuç|soru)' f.html | head
+          H=https://kurul.diyanet.gov.tr
+          echo "== sitemap.xml"; curl -s -A "$UA" $H/sitemap.xml | grep -o '<loc>[^<]*</loc>' | head -20
+          echo "== robots"; curl -s -A "$UA" $H/robots.txt | head -20
+          for s in sitemap-fetva.xml sitemap-fetvalar.xml sitemap-dynamic.xml sitemap-kurul.xml; do echo "== $s"; curl -s -A "$UA" -o t.xml -w '%{http_code} %{size_download}\n' $H/$s; grep -c '/tr/fetva/' t.xml; done
+          curl -s -A "$UA" $H/tr/fetvalar -o f.html
+          echo "== sayilar"; sed 's/<[^>]*>/ /g' f.html | tr -s ' \n' ' ' | grep -oE '.{60}1\.?375.{60}' | head -3
+          echo "== sayfalama"; grep -oiE '(page|sayfa|skip|take|pageNumber)[^"<> ]{0,40}' f.html | sort -u | head -20
+          grep -oE 'href="/tr/fetvalar[^"]*"' f.html | sort -u | head
+          grep -oE 'https://diykapi[^"'"'"' <]*' f.html | sort -u | head
+          grep -oE 'blazor[^"'"'"' <]{0,60}' f.html | sort -u | head -5
+          echo "== bir fetva"; U=$(grep -oE '/tr/fetva/[^"]+' f.html | head -1); echo $U
+          curl -s -A "$UA" "$H$U" -o d.html; wc -c d.html
+          sed 's/<[^>]*>/\n/g' d.html | grep -v '^\s*$' | sed -n 1,80p | cut -c1-200
+          echo "== api"; for p in /api/Fetva /api/fetva /api/Fetvalar /api/Faq /api/Fatwa /swagger/v1/swagger.json; do curl -s -A "$UA" -o a.txt -w "$p %{http_code} %{size_download}\n" https://diykapi.diyanet.gov.tr$p; head -c 200 a.txt; echo; done
