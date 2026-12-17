@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse } from '../.github/scripts/hw.mjs';
+import { parse, BRAND_ALL, ANY_CAT, brandOf } from '../.github/scripts/hw.mjs';
 
 const IMG = (n) => `<img src="https://orangetrackdiecast.com/wp-content/uploads/2026/05/${n}.jpg?w=300" srcset="x" alt="">`;
 const HTML = `<html><body><header><h1 class="logo">ORANGE TRACK</h1></header><article>
@@ -37,4 +37,17 @@ test('hw: yalnızca Mercedes-Benz ve BMW; ad, bağlantı, görsel (sorgusuz), ka
   assert.ok(!r.some((x) => /Ford|Aston|BONE/.test(x.n)));
   assert.ok(!r.some((x) => /CSL/.test(x.n)), 'Silver Series alınmaz');
   assert.deepEqual([...new Set(r.map((x) => x.c))].sort(), ['Extensions', 'Premium', 'Ultra Premium']);
+});
+
+test('hwc: Tesla dahil, tüm hatlar (Silver Series de), marka kodu', () => {
+  const html = HTML.replace("<tr><td>BONE SHAKER</td>", "<tr><td><strong>Tesla Model S Plaid</strong></td><td>z</td></tr><tr><td>BONE SHAKER</td>");
+  const r = parse(html, { brand: BRAND_ALL, cats: ANY_CAT });
+  const names = r.map((x) => x.n);
+  assert.ok(names.includes('Tesla Model S Plaid'));
+  assert.ok(names.some((n) => /CSL/.test(n)), 'Silver Series alınır');
+  assert.ok(!names.some((n) => /Ford|Aston|BONE/.test(n)));
+  assert.equal(brandOf('Tesla Cybertruck'), 'T');
+  assert.equal(brandOf('’91 BMW M5'), 'B');
+  assert.equal(brandOf('Mercedes-AMG GT R'), 'M');
+  assert.equal(parse(HTML).length, 7, 'widget (hw.json) süzgeci değişmedi');
 });

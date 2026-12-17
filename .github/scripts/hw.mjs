@@ -1,5 +1,6 @@
 // Hot Wheels (Mercedes-Benz ve BMW) listesi: orangetrackdiecast.com "master list" sayfalarından hw.json üretir.
 //   hw.json : { t, y: { "2027": [{n, u, i, c, s}], "2026": [...] } }   n=ad, u=bağlantı (varsa), i=görsel, c=kategori (Premium…), s=seri
+//   hwc.json: Koleksiyon sitesindeki Track paneli için; Mercedes-Benz, BMW ve Tesla, TÜM hatlar. Aynı şema + b (M|B|T).
 // Kullanım: node .github/scripts/hw.mjs out
 // Marka süzgecini değiştirmek için BRAND'i, yıl eklemek için YEARS'ı düzenle.
 import * as cheerio from 'cheerio';
@@ -8,6 +9,9 @@ import path from 'node:path';
 
 export const YEARS = ['2027', '2026'];
 export const BRAND = /\b(mercedes|bmw)\b/i;
+export const BRAND_ALL = /\b(mercedes|bmw|tesla|unimog)\b|\bAMG\b/i;   // Koleksiyon sitesi: Tesla da dahil
+export const ANY_CAT = /./;
+export const brandOf = (n) => (/tesla/i.test(n) ? 'T' : /bmw/i.test(n) ? 'B' : 'M');
 export const CATS = /^(premium|ultra premium|extensions)$/i;   // yalnızca bu kategoriler (Silver Series, yıldönümü vb. alınmaz)
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36';
 const src = (y) => 'https://orangetrackdiecast.com/' + y + '-hot-wheels-master-list-of-all-lines/';
@@ -24,13 +28,13 @@ const linkOf = ($, el) => {
   return /^https?:\/\//.test(h) ? h : '';
 };
 
-export function parse(html) {
+export function parse(html, { brand = BRAND, cats = CATS } = {}) {
   const $ = cheerio.load(html);
   const out = [], seen = new Set();
   let cat = '', line = '', sub = '';
   const add = (n, u, i, c, s) => {
     n = sp(n).replace(/\*+$/, '').trim();
-    if (!n || !BRAND.test(n) || !CATS.test(c)) return;
+    if (!n || !brand.test(n) || !cats.test(c)) return;
     const k = n + '|' + s;
     if (seen.has(k)) return;
     seen.add(k);
@@ -71,22 +75,27 @@ async function get(u) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('hw.mjs')) {
-  const outFile = path.join(process.argv[2] || 'out', 'hw.json');
-  let prev = {};
-  try { prev = JSON.parse(fs.readFileSync(outFile, 'utf8')).y || {}; } catch {}
-  const y = {};
+  const dir = process.argv[2] || 'out';
+  const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).y || {}; } catch { return {}; } };
+  const prev = { 'hw.json': read('hw.json'), 'hwc.json': read('hwc.json') };
+  const y = {}, yc = {};
   for (const yr of YEARS) {
     try {
-      const list = parse(await get(src(yr)));
+      const html = await get(src(yr));
+      const list = parse(html);
       if (!list.length) throw new Error('hiç araç bulunamadı');
       y[yr] = list;
-      console.log(yr + ': ' + list.length + ' araç');
+      yc[yr] = parse(html, { brand: BRAND_ALL, cats: ANY_CAT }).map((x) => ({ ...x, b: brandOf(x.n) }));
+      console.log(yr + ': hw ' + list.length + ' araç, hwc ' + yc[yr].length + ' araç');
     } catch (e) {
       console.error(yr + ': ' + e.message);
-      if (prev[yr]) y[yr] = prev[yr];   // başarısız olan yıl eski veriyle kalsın
+      if (prev['hw.json'][yr]) y[yr] = prev['hw.json'][yr];   // başarısız olan yıl eski veriyle kalsın
+      if (prev['hwc.json'][yr]) yc[yr] = prev['hwc.json'][yr];
     }
   }
   if (!Object.keys(y).length) { console.error('veri alınamadı'); process.exit(1); }
-  fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  fs.writeFileSync(outFile, JSON.stringify({ t: Date.now(), y }));
+  fs.mkdirSync(dir, { recursive: true });
+  const t = Date.now();
+  fs.writeFileSync(path.join(dir, 'hw.json'), JSON.stringify({ t, y }));
+  if (Object.keys(yc).length) fs.writeFileSync(path.join(dir, 'hwc.json'), JSON.stringify({ t, y: yc }));
 }
