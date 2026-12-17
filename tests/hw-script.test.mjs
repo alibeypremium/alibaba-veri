@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, BRAND_ALL, ANY_CAT, brandOf } from '../.github/scripts/hw.mjs';
+import { parse, stamp, BRAND_ALL, ANY_CAT, brandOf } from '../.github/scripts/hw.mjs';
 
 const IMG = (n) => `<img src="https://orangetrackdiecast.com/wp-content/uploads/2026/05/${n}.jpg?w=300" srcset="x" alt="">`;
 const HTML = `<html><body><header><h1 class="logo">ORANGE TRACK</h1></header><article>
@@ -50,4 +50,18 @@ test('hwc: Tesla dahil, tüm hatlar (Silver Series de), marka kodu', () => {
   assert.equal(brandOf('’91 BMW M5'), 'B');
   assert.equal(brandOf('Mercedes-AMG GT R'), 'M');
   assert.equal(parse(HTML).length, 7, 'widget (hw.json) süzgeci değişmedi');
+});
+
+test('stamp: yeni araç s0=şimdi, görseli sonradan gelen i0=şimdi, ilk çalıştırmada hepsi eski', () => {
+  const a = { n: 'BMW M3', s: 'X', c: 'Premium', i: '', b: 'B' }, b = { n: 'BMW M5', s: 'X', c: 'Premium', i: '', b: 'B' };
+  assert.deepEqual(stamp([a, b], undefined, 100).map((x) => [x.s0, x.i0]), [[0, 0], [0, 0]], 'önceki dosya yoksa hepsi eski');
+  const p1 = stamp([a], [{ ...a, s0: 0 }], 100);
+  assert.equal(p1[0].s0, 0);
+  const r = stamp([{ ...a, i: 'img' }, b], [{ ...a, s0: 0 }], 200);
+  assert.equal(r[0].i0, 200, 'görsel yeni geldi');
+  assert.equal(r[1].s0, 200, 'araç yeni eklendi');
+  const r2 = stamp([{ ...a, i: 'img' }, b], r, 300);
+  assert.deepEqual([r2[0].i0, r2[1].s0], [200, 200], 'damgalar korunur');
+  const eski = stamp([{ ...a, i: 'img' }], [{ n: 'BMW M3', s: 'X', c: 'Premium', i: '' }], 400);
+  assert.equal(eski[0].i0, 0, 'damgasız eski dosyada görsel "yeni" sayılmaz');
 });

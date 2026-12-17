@@ -28,6 +28,26 @@ const linkOf = ($, el) => {
   return /^https?:\/\//.test(h) ? h : '';
 };
 
+// "Yeni" rozeti için zaman damgaları (yalnızca hwc.json): s0 = araç ilk görüldüğünde, i0 = görseli ilk geldiğinde (ms).
+// Önceki dosyada hiç bulunmayan araç = yeni (s0=şimdi). Önceki dosya yoksa ya da eski biçimdeyse (damga yok) mevcutlar "eski" sayılır (0).
+export function stamp(list, prev, now) {
+  const key = (x) => x.n + '|' + x.s + '|' + x.c;
+  const old = new Map((prev || []).map((x) => [key(x), x]));
+  const first = !prev || !prev.length;
+  return list.map((x) => {
+    const p = old.get(key(x));
+    const o = { ...x };
+    if (p) {
+      o.s0 = p.s0 || 0;
+      o.i0 = p.i0 || (x.i && !p.i && p.s0 !== undefined ? now : 0);
+    } else {
+      o.s0 = first ? 0 : now;
+      o.i0 = 0;
+    }
+    return o;
+  });
+}
+
 export function parse(html, { brand = BRAND, cats = CATS } = {}) {
   const $ = cheerio.load(html);
   const out = [], seen = new Set();
@@ -85,7 +105,7 @@ if (process.argv[1] && process.argv[1].endsWith('hw.mjs')) {
       const list = parse(html);
       if (!list.length) throw new Error('hiç araç bulunamadı');
       y[yr] = list;
-      yc[yr] = parse(html, { brand: BRAND_ALL, cats: ANY_CAT }).map((x) => ({ ...x, b: brandOf(x.n) }));
+      yc[yr] = stamp(parse(html, { brand: BRAND_ALL, cats: ANY_CAT }).map((x) => ({ ...x, b: brandOf(x.n) })), prev['hwc.json'][yr], Date.now());
       console.log(yr + ': hw ' + list.length + ' araç, hwc ' + yc[yr].length + ' araç');
     } catch (e) {
       console.error(yr + ': ' + e.message);
