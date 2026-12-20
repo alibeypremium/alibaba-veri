@@ -143,8 +143,22 @@ async function synJson(id) {
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
+// Yedek kaynak: X'in syndication uç noktası GitHub sunucularından 403 verebiliyor; fxtwitter'ın herkese açık API'si aynı mp4 listesini verir.
+export function fxToSyn(j) {
+  const m = ((j && j.tweet && j.tweet.media && j.tweet.media.all) || []).filter((x) => x && x.type !== 'photo');
+  return { mediaDetails: m.map((x) => ({ video_info: { variants: x.variants || [] } })) };
+}
+async function fxJson(id) {
+  const r = await fetch('https://api.fxtwitter.com/status/' + id, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error('fx HTTP ' + r.status);
+  return r.json();
+}
 async function videoOf(id) {
-  return pickMp4(await synJson(id));
+  try {
+    const v = pickMp4(await synJson(id));
+    if (v) return v;
+  } catch (e) { /* yedeğe geç */ }
+  return pickMp4(fxToSyn(await fxJson(id)));
 }
 
 // Popüler havuzu (pop.json): son 24 saatin tweet'leri beğeni sayısıyla birikir; sitedeki Günlük Brifing bunu okur.

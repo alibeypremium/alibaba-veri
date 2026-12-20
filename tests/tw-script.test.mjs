@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { profileFromSyn, isVideoThumb, pickMp4, parse, picOf, unent, noTco, norm, fullText, profileOf, LIST, INSTANCES } from '../.github/scripts/tw.mjs';
+import { fxToSyn, profileFromSyn, isVideoThumb, pickMp4, parse, picOf, unent, noTco, norm, fullText, profileOf, LIST, INSTANCES } from '../.github/scripts/tw.mjs';
 
 const xml = fs.readFileSync(new URL('./fixtures/tw-list.rss', import.meta.url), 'utf8');
 
@@ -127,4 +127,11 @@ test('popüler havuzu: 24 saatten eski düşer, beğeni korunur, art arda hatada
   let calls = 0;
   await fillLikes(Array.from({ length: 9 }, (_, i) => ({ id: String(i) })), async () => { calls++; throw new Error('429'); }, 0);
   assert.equal(calls, 5);
+});
+
+test('fxtwitter yanıtından mp4 seçilir (syndication 403 verince yedek)', () => {
+  const v = (b, u, t = 'video/mp4') => ({ url: u, bitrate: b, content_type: t });
+  const j = { tweet: { media: { all: [{ type: 'photo' }, { type: 'video', variants: [v(0, 'https://video.twimg.com/a/pl/x.m3u8?tag=29', 'application/x-mpegURL'), v(432000, 'https://video.twimg.com/a/320.mp4?tag=29'), v(1280000, 'https://video.twimg.com/a/720.mp4?tag=29'), v(8768000, 'https://video.twimg.com/a/1080.mp4?tag=29')] }] } } };
+  assert.equal(pickMp4(fxToSyn(j)), 'https://video.twimg.com/a/720.mp4?tag=29');
+  assert.equal(pickMp4(fxToSyn({})), '');
 });

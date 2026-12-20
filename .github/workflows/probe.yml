@@ -1,9 +1,0 @@
-name: probe
-on: workflow_dispatch
-jobs:
-  p:
-    runs-on: ubuntu-latest
-    steps:
-      - shell: bash {0}
-        run: |
-          curl -s -m 20 -A "Mozilla/5.0" "https://api.fxtwitter.com/status/2134427771065741442" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log('MEDIA',JSON.stringify(j.tweet.media).slice(0,1500))})"
