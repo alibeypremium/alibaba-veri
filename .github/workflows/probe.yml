@@ -1,0 +1,13 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash {0}
+        run: |
+          ID=2134427771065741442
+          t() { echo "== $1"; curl -s -m 20 -A "Mozilla/5.0" -o /tmp/o -w "%{http_code}\n" "$1"; head -c 250 /tmp/o | tr '\n' ' '; echo; grep -o 'video\.twimg\.com[^"\\ ]*mp4[^"\\ ]*' /tmp/o | head -3; }
+          t "https://api.fxtwitter.com/status/$ID"
+          t "https://api.vxtwitter.com/i/status/$ID"
+          t "https://cdn.syndication.twimg.com/tweet-result?id=$ID&lang=en&token=a"
