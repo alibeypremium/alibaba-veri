@@ -1,7 +1,5 @@
 # alibaba-veri
 
-AliBaba Terminal sitesinin veri akışları. Site kodu özel bir depoda durur; bu depo yalnızca verileri üretir:
-
 | İş akışı | Aralık | Çıktı dalı |
 |---|---|---|
 | tg | 5 dk | `veri` (tg.json, durum.json) |
