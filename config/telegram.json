@@ -1,10 +1,41 @@
 {
- "cats": [["haber", "Haber"], ["alisveris", "Alışveriş"]],
- "direct": ["alisveris"],
- "channels": [
-  { "k": "bosuna", "u": "bosuna_tiklamayin_haber", "name": "Boşuna Tıklamayın", "cat": "haber" },
-  { "k": "sdk", "u": "sondakika_haberr0", "name": "Son Dakika", "cat": "haber" },
-  { "k": "ninja", "u": "ninjanewstr", "name": "Ninja News", "cat": "haber" },
-  { "k": "firsat", "u": "firsattayfa", "name": "Fırsat Tayfa", "cat": "alisveris" }
- ]
+  "cats": [
+    [
+      "haber",
+      "Haber"
+    ],
+    [
+      "alisveris",
+      "Alışveriş"
+    ]
+  ],
+  "direct": [
+    "alisveris"
+  ],
+  "channels": [
+    {
+      "k": "bosuna",
+      "u": "bosuna_tiklamayin_haber",
+      "name": "Boşuna Tıklamayın",
+      "cat": "haber"
+    },
+    {
+      "k": "sdk",
+      "u": "sondakika_haberr0",
+      "name": "Son Dakika",
+      "cat": "haber"
+    },
+    {
+      "k": "ninja",
+      "u": "ninjanewstr",
+      "name": "Ninja News",
+      "cat": "haber"
+    },
+    {
+      "k": "firsat",
+      "u": "firsattayfa",
+      "name": "Fırsat Tayfa",
+      "cat": "alisveris"
+    }
+  ]
 }
