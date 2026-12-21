@@ -33,3 +33,10 @@ test('tg: yalnızca bağlantı önizlemesi varsa onun görseli kullanılır', ()
   const html = msg(1, '<a class="link_preview_image" style="background-image:url(\'https://cdn4.telesco.pe/file/lp.jpg\')"></a>');
   assert.equal(parse(html, C)[0].img, 'https://cdn4.telesco.pe/file/lp.jpg');
 });
+
+test('tg: config/telegram.json okunur, bozuk dosyada varsayılana düşer', async () => {
+  const { ayarOku } = await import('../.github/scripts/tg.mjs');
+  const j = ayarOku();
+  assert.ok(j.channels.length >= 1 && j.cats.length >= 1);
+  assert.equal(ayarOku(new URL('../package.json', import.meta.url)).channels.length, 4);
+});

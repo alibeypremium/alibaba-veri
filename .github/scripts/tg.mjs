@@ -3,14 +3,27 @@ import * as cheerio from 'cheerio';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const CATS = [['haber', 'Haber'], ['alisveris', 'Alışveriş']];
-const DIRECT = ['alisveris'];   // bu kategorilerde tıklama mesajdaki ilk dış bağlantıya gider
-const CHANNELS = [
-  { k: 'bosuna', u: 'bosuna_tiklamayin_haber', name: 'Boşuna Tıklamayın', cat: 'haber' },
-  { k: 'sdk',    u: 'sondakika_haberr0',       name: 'Son Dakika',        cat: 'haber' },
-  { k: 'ninja',  u: 'ninjanewstr',             name: 'Ninja News',        cat: 'haber' },
-  { k: 'firsat', u: 'firsattayfa',             name: 'Fırsat Tayfa',      cat: 'alisveris' },
-];
+// Kanal / kategori listesi config/telegram.json'dan okunur (panelden düzenlenir); dosya yok ya da bozuksa aşağıdaki varsayılan kullanılır.
+const VARSAYILAN = {
+  cats: [['haber', 'Haber'], ['alisveris', 'Alışveriş']],
+  direct: ['alisveris'],   // bu kategorilerde tıklama mesajdaki ilk dış bağlantıya gider
+  channels: [
+    { k: 'bosuna', u: 'bosuna_tiklamayin_haber', name: 'Boşuna Tıklamayın', cat: 'haber' },
+    { k: 'sdk',    u: 'sondakika_haberr0',       name: 'Son Dakika',        cat: 'haber' },
+    { k: 'ninja',  u: 'ninjanewstr',             name: 'Ninja News',        cat: 'haber' },
+    { k: 'firsat', u: 'firsattayfa',             name: 'Fırsat Tayfa',      cat: 'alisveris' },
+  ],
+};
+export function ayarOku(yol = new URL('../../config/telegram.json', import.meta.url)) {
+  try {
+    const j = JSON.parse(fs.readFileSync(yol, 'utf8'));
+    const ok = Array.isArray(j.cats) && j.cats.every((c) => Array.isArray(c) && c.length === 2 && c.every((x) => typeof x === 'string'))
+      && Array.isArray(j.direct) && Array.isArray(j.channels) && j.channels.length
+      && j.channels.every((c) => c && /^[\w-]+$/.test(c.k) && /^\w{4,}$/.test(c.u) && typeof c.name === 'string' && j.cats.some((k) => k[0] === c.cat));
+    return ok ? j : VARSAYILAN;
+  } catch { return VARSAYILAN; }
+}
+const { cats: CATS, direct: DIRECT, channels: CHANNELS } = ayarOku();
 
 // Telegram CDN'indeki mp4 (örn. https://cdn4.telesco.pe/file/<ad>.mp4?token=...); başka adres kabul edilmez.
 export const vidOf = (u) => /^https:\/\/[\w.-]*(?:telesco\.pe|cdn-telegram\.org)\/file\/[\w.-]+\.mp4(?:\?[\w=&.%-]*)?$/.test(String(u || '')) ? String(u) : '';
