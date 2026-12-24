@@ -1,7 +1,7 @@
-name: kurul # zamanlayıcıyı yeniden kaydet
+name: kurul
 on:
-  schedule:
-    - cron: '41 3 * * *'      # günde bir kez (UTC 03:41)
+  # Zamanlayıcı yalnız veri-tetik (Cloudflare, 03:40 UTC). GitHub'ın kendi schedule'ı saatler sonra ikinci kez
+  # çalıştırıyor ve o turda Diyanet sitesine ulaşılamayıp (fetch failed) hata postası geliyordu.
   workflow_dispatch:
     inputs:
       full:
