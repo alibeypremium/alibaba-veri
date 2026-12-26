@@ -1,0 +1,159 @@
+{
+  "t": 1798289756000,
+  "wf": {
+    "tg": [
+      {
+        "c": null,
+        "s": "in_progress",
+        "t": "2026-12-26T12:55:44Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:50:59Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:45:58Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:40:56Z"
+      }
+    ],
+    "ps": [
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:02:13Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T06:08:27Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T06:01:53Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T00:01:56Z"
+      }
+    ],
+    "kurul": [
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T03:42:44Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-25T03:43:25Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-24T11:43:34Z"
+      },
+      {
+        "c": "failure",
+        "s": "completed",
+        "t": "2026-12-24T10:56:14Z"
+      }
+    ],
+    "art": [
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:51:19Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:41:09Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:31:12Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:21:22Z"
+      }
+    ],
+    "yt": [
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:51:08Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:41:07Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:31:11Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T12:21:07Z"
+      }
+    ],
+    "hw": [
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T06:35:56Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T06:05:33Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T01:01:05Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-25T18:58:24Z"
+      }
+    ],
+    "epic": [
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T08:02:08Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T06:20:55Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-26T02:01:58Z"
+      },
+      {
+        "c": "success",
+        "s": "completed",
+        "t": "2026-12-25T20:02:05Z"
+      }
+    ]
+  }
+}
