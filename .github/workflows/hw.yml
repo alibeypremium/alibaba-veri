@@ -25,7 +25,7 @@ jobs:
       - name: feed'den yeni araç görseli (günde 1 kez)
         continue-on-error: true
         run: |
-          [ "$(cat out/feed-gun 2>/dev/null)" = "$(date -u +%F)" ] && { echo "bugün bakıldı"; exit 0; }
+          [ -f out/feed-durum.json ] && [ "$(cat out/feed-gun 2>/dev/null)" = "$(date -u +%F)" ] && { echo "bugün bakıldı"; exit 0; }
           pip install -q pillow numpy opencv-python-headless
           python3 .github/scripts/track_feed.py out
           date -u +%F > out/feed-gun

@@ -98,7 +98,7 @@ if (process.argv[1] && process.argv[1].endsWith('hw.mjs')) {
   const dir = process.argv[2] || 'out';
   const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).y || {}; } catch { return {}; } };
   const prev = { 'hw.json': read('hw.json'), 'hwc.json': read('hwc.json') };
-  const y = {}, yc = {};
+  const y = {}, yc = {}, durum = {};
   for (const yr of YEARS) {
     try {
       const html = await get(src(yr));
@@ -106,9 +106,11 @@ if (process.argv[1] && process.argv[1].endsWith('hw.mjs')) {
       if (!list.length) throw new Error('hiç araç bulunamadı');
       y[yr] = list;
       yc[yr] = stamp(parse(html, { brand: BRAND_ALL, cats: ANY_CAT }).map((x) => ({ ...x, b: brandOf(x.n) })), prev['hwc.json'][yr], Date.now());
+      durum[yr] = { tamam: true, arac: yc[yr].length };
       console.log(yr + ': hw ' + list.length + ' araç, hwc ' + yc[yr].length + ' araç');
     } catch (e) {
       console.error(yr + ': ' + e.message);
+      durum[yr] = { tamam: false, hata: String(e.message).slice(0, 120) };
       if (prev['hw.json'][yr]) y[yr] = prev['hw.json'][yr];   // başarısız olan yıl eski veriyle kalsın
       if (prev['hwc.json'][yr]) yc[yr] = prev['hwc.json'][yr];
     }
@@ -116,6 +118,7 @@ if (process.argv[1] && process.argv[1].endsWith('hw.mjs')) {
   if (!Object.keys(y).length) { console.error('veri alınamadı'); process.exit(1); }
   fs.mkdirSync(dir, { recursive: true });
   const t = Date.now();
+  fs.writeFileSync(path.join(dir, 'hw-durum.json'), JSON.stringify({ t, yillar: durum }));   // panel okur
   fs.writeFileSync(path.join(dir, 'hw.json'), JSON.stringify({ t, y }));
   if (Object.keys(yc).length) fs.writeFileSync(path.join(dir, 'hwc.json'), JSON.stringify({ t, y: yc }));
 }

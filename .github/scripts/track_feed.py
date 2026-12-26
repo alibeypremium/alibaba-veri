@@ -2,7 +2,7 @@
 """Orange Track RSS feed'inde görseli çıkan Track araçlarına görsel ekler (site sahibinin izniyle, Ali'nin aktardığı).
    Yalnızca dosya adı Track verisindekiyle birebir aynı olanlar alınır. Engel / bot kontrolü çıkarsa atlanır, aşılmaz.
    Kullanım: python3 track_feed.py out   (out/hwc.json okunur; out/img ve out/track-img.json yazılır)"""
-import io, json, os, re, sys, urllib.request
+import io, json, os, re, sys, time, urllib.request
 import numpy as np, cv2
 from PIL import Image, ImageOps
 
@@ -53,6 +53,10 @@ def kaydet(out, k, im):
     tuval.paste(kucuk, ((400 - kucuk.width) // 2, (400 - kucuk.height) // 2), kucuk)
     tuval.save(os.path.join(out, "img/t", k + ".webp"), quality=86, method=5)
 
+def durum_yaz(out, **d):
+    """Panelin okuduğu son feed denemesi."""
+    json.dump({"t": int(time.time() * 1000), **d}, open(os.path.join(out, "feed-durum.json"), "w"), ensure_ascii=False)
+
 def main(out):
     os.makedirs(os.path.join(out, "img/t"), exist_ok=True)
     liste = os.path.join(out, "track-img.json")
@@ -63,12 +67,14 @@ def main(out):
         if "<rss" not in feed[:2000]:
             raise ValueError("feed yerine başka sayfa geldi")
     except Exception as e:
-        print("Feed alınamadı, atlandı:", e); return
+        print("Feed alınamadı, atlandı:", e)
+        durum_yaz(out, tamam=False, hata=str(e)[:120], alinan=0, alinamayan=[]); return
     try:
         sitede = json.loads(al(SITE))
     except Exception as e:
         print("Sitedeki liste okunamadı:", e); sitede = []
     bul = adaylar(feed, oku(os.path.join(out, "hwc.json"), {"y": {}}), var + sitede)
+    olmadi = []
     for k, u in bul.items():
         try:
             im = Image.open(io.BytesIO(al(u)))
@@ -77,7 +83,9 @@ def main(out):
             print("alındı:", k)
         except Exception as e:
             print("alınamadı, atlandı:", k, e)
+            olmadi.append({"k": k, "hata": str(e)[:80]})
     json.dump(sorted(var), open(liste, "w"))
+    durum_yaz(out, tamam=True, alinan=len(bul) - len(olmadi), alinamayan=olmadi)
     print("yeni:", len(bul), "toplam:", len(var))
 
 if __name__ == "__main__":
