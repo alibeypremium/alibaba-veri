@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Orange Track RSS feed'inde görseli çıkan Track araçlarına görsel ekler (site sahibinin izniyle, Ali'nin aktardığı).
-   Yalnızca dosya adı Track verisindekiyle birebir aynı olanlar alınır. Engel / bot kontrolü çıkarsa atlanır, aşılmaz.
+"""Orange Track RSS feed'inde görseli çıkan Track araçlarına görsel ekler.
+   Yalnızca dosya adı Track verisindekiyle birebir aynı olanlar alınır.
    Kullanım: python3 track_feed.py out   (out/hwc.json okunur; out/img ve out/track-img.json yazılır)"""
 import io, json, os, re, sys, time, urllib.request
 import numpy as np, cv2
